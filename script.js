@@ -81,6 +81,11 @@ document.querySelectorAll('.ba-frame').forEach(frame => {
   const [left, right] = frame.querySelectorAll('.badge');
   let pos = 50, visible = false, raf = 0;
 
+  // Computers get the 4K clips; phones and tablets keep the lighter ones
+  if (window.matchMedia('(min-width: 1001px) and (hover: hover)').matches) {
+    [after, before].forEach(v => { if (v.dataset['4k']) v.src = v.dataset['4k']; });
+  }
+
   const setPos = p => {
     pos = Math.min(100, Math.max(0, p));
     frame.style.setProperty('--x', pos + '%');
