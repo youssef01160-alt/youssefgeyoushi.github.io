@@ -64,7 +64,7 @@ lb.addEventListener('click', e => { if (e.target === lb || e.target.classList.co
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !lb.hidden) closeVideo(); });
 
 // AI cards: play muted previews only while on screen
-const previews = document.querySelectorAll('.card.ai video');
+const previews = document.querySelectorAll('.card.ai .thumb video');
 const io = new IntersectionObserver(entries => {
   entries.forEach(({ target, isIntersecting }) => {
     if (isIntersecting) { target.preload = 'auto'; target.play().catch(() => {}); }
@@ -73,15 +73,60 @@ const io = new IntersectionObserver(entries => {
 }, { threshold: 0.4 });
 previews.forEach(v => io.observe(v));
 
-// Before/After badge follows the clip (the "after" half starts at data-switch seconds)
-document.querySelectorAll('video[data-switch]').forEach(v => {
-  const badge = v.parentElement.querySelector('.badge');
-  const at = parseFloat(v.dataset.switch);
-  v.addEventListener('timeupdate', () => {
-    const after = v.currentTime >= at;
-    badge.textContent = after ? 'After' : 'Before';
-    badge.classList.toggle('after', after);
+// Before/After sliders: two clips in step, with a divider the visitor drags
+document.querySelectorAll('.ba-frame').forEach(frame => {
+  const after = frame.querySelector('.ba-after');
+  const before = frame.querySelector('.ba-before');
+  const handle = frame.querySelector('.ba-handle');
+  const [left, right] = frame.querySelectorAll('.badge');
+  let pos = 50, visible = false, raf = 0;
+
+  const setPos = p => {
+    pos = Math.min(100, Math.max(0, p));
+    frame.style.setProperty('--x', pos + '%');
+    handle.setAttribute('aria-valuenow', Math.round(pos));
+    left.classList.toggle('off', pos < 14);
+    right.classList.toggle('off', pos > 86);
+  };
+  const fromPointer = e => {
+    const r = frame.getBoundingClientRect();
+    setPos((e.clientX - r.left) / r.width * 100);
+  };
+  frame.addEventListener('pointerdown', e => {
+    if (e.button) return;
+    frame.setPointerCapture(e.pointerId);
+    frame.classList.add('drag');
+    fromPointer(e);
   });
+  frame.addEventListener('pointermove', e => { if (frame.classList.contains('drag')) fromPointer(e); });
+  ['pointerup', 'pointercancel'].forEach(t => frame.addEventListener(t, () => frame.classList.remove('drag')));
+  handle.addEventListener('keydown', e => {
+    const to = { ArrowLeft: pos - 5, ArrowRight: pos + 5, Home: 0, End: 100 }[e.key];
+    if (to !== undefined) { e.preventDefault(); setPos(to); }
+  });
+
+  // "After" leads; "before" is nudged back into step whenever it drifts
+  const sync = () => {
+    raf = requestAnimationFrame(sync);
+    if (after.seeking || before.seeking || before.ended) return;
+    const drift = before.currentTime - after.currentTime;
+    if (Math.abs(drift) > 0.25) { before.currentTime = after.currentTime; before.playbackRate = 1; }
+    else before.playbackRate = Math.abs(drift) > 0.015 ? 1 - Math.sign(drift) * 0.08 : 1;
+  };
+  const start = () => {
+    if (!visible || after.readyState < 3 || before.readyState < 3) return;
+    after.play().catch(() => {});
+    before.play().catch(() => {});
+    cancelAnimationFrame(raf);
+    sync();
+  };
+  [after, before].forEach(v => v.addEventListener('canplay', start));
+  after.addEventListener('ended', () => { after.currentTime = before.currentTime = 0; start(); });
+  new IntersectionObserver(([e]) => {
+    visible = e.isIntersecting;
+    if (visible) { after.preload = before.preload = 'auto'; start(); }
+    else { after.pause(); before.pause(); cancelAnimationFrame(raf); }
+  }, { threshold: 0.3 }).observe(frame);
 });
 
 // Fade sections in on scroll
