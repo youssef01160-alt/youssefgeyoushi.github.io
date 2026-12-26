@@ -123,7 +123,7 @@ h1, h2, h3 { font-family: var(--head); line-height: 1.1; margin: 0; letter-spaci
 .card-body p:not(.tag) { margin: 0; color: var(--muted); font-size: 15px; }
 .stat-line { margin-top: 14px !important; color: var(--text) !important; }
 
-.card-wide { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(220px, 300px) 1fr; align-items: center; }
+.card-wide { grid-column: 1 / -1; display: grid; grid-template-columns: 1.5fr 1fr; align-items: center; }
 .thumb-tall { aspect-ratio: 9 / 16; }
 .card-wide .card-body { padding: 32px 40px; }
 .card-wide h3 { font-size: clamp(26px, 3vw, 36px); }
