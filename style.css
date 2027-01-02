@@ -147,6 +147,7 @@ h1, h2, h3 { font-family: var(--head); line-height: 1.1; margin: 0; letter-spaci
 .ba-full:hover { color: var(--text); }
 .card-wide.ba { grid-template-columns: 1.5fr 1fr; }
 .card-wide.ba .ba-frame { aspect-ratio: 3840 / 2448; }
+.card-wide.ba-hd .ba-frame { aspect-ratio: 16 / 9; }
 
 /* EDITING — phone frames */
 .phones { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
